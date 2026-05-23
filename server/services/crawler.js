@@ -2,38 +2,6 @@
 // 셀렉터 전략: a[href*="/products/"][data-item-id] — GTM data attribute 기반 (CSS 해시 클래스보다 안정적)
 import puppeteer from 'puppeteer-core';
 
-const MOCK_PRODUCTS = [
-  {
-    id: 'mock-001',
-    name: '린넨 혼방 오버핏 자켓',
-    price: 49000,
-    brand: '무신사 스탠다드',
-    imageUrl: 'https://placehold.co/300x400?text=Jacket+1',
-    reviewSummary: '봄 외출에 딱 맞는 가벼운 소재. 허리 라인이 자연스럽게 잡혀요.',
-    productUrl: 'https://www.musinsa.com/products/5260157',
-    reviewCount: 128,
-  },
-  {
-    id: 'mock-002',
-    name: '스트라이프 루즈핏 블레이저',
-    price: 62000,
-    brand: '에이블리',
-    imageUrl: 'https://placehold.co/300x400?text=Jacket+2',
-    reviewSummary: '어깨 라인이 예쁘고 활동성 좋음. 사이즈는 평소와 동일하게 권장.',
-    productUrl: 'https://www.musinsa.com/products/5991805',
-    reviewCount: 94,
-  },
-  {
-    id: 'mock-003',
-    name: '솔리드 테일러드 자켓',
-    price: 38000,
-    brand: '스파오',
-    imageUrl: 'https://placehold.co/300x400?text=Jacket+3',
-    reviewSummary: '출근룩에 어울리는 단정한 핏. A라인 실루엣으로 실용적입니다.',
-    productUrl: 'https://www.musinsa.com/products/3790838',
-    reviewCount: 67,
-  },
-];
 
 // 자연어 쿼리에서 Musinsa 검색용 핵심 키워드 추출
 function extractSearchKeyword(query) {
@@ -82,7 +50,7 @@ async function launchBrowser() {
 }
 
 async function scrapeMusinsaProducts(page, query) {
-  const encodedQuery = encodeURIComponent(query);
+  const encodedQuery = encodeURIComponent(`여성 ${query}`);
   const url = `https://www.musinsa.com/search/goods?keyword=${encodedQuery}&gender=WOMEN`;
 
   console.log('[crawler] GET', url);
@@ -164,16 +132,11 @@ export async function searchProducts(query) {
 
     const products = await scrapeMusinsaProducts(page, keyword);
 
-    if (products.length < 3) {
-      console.warn(`[crawler] 수집 ${products.length}개 — 3개 미만, mock 반환`);
-      return MOCK_PRODUCTS;
-    }
-
     console.log(`[crawler] 수집 완료 — ${products.length}개`);
     return products.slice(0, 5);
   } catch (err) {
-    console.error('[crawler] 크롤링 실패, mock 반환:', err.message);
-    return MOCK_PRODUCTS;
+    console.error('[crawler] 크롤링 실패:', err.message);
+    return [];
   } finally {
     if (browser) await browser.close().catch(() => {});
   }
