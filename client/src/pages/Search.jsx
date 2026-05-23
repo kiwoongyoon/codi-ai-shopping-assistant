@@ -104,7 +104,7 @@ export default function Search() {
         <div className="form-group">
           <textarea
             rows={5}
-            placeholder="예: 출근할 때 입을 수 있는 봄 자켓, 5만원 이하"
+            placeholder="예: 주말에 편하게 입을 수 있는 캐주얼 원피스"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
