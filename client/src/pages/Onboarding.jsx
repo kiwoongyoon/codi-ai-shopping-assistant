@@ -33,28 +33,34 @@ export default function Onboarding() {
 
   return (
     <div className="page">
+      <div className="logo">
+        Codi
+        <span className="logo-sub">리뷰를 대신 읽어주는 AI 쇼핑 비서</span>
+      </div>
+
       <h1>내 스타일 설정</h1>
       <p className="subtitle">나에게 맞는 옷을 찾기 위해 간단한 정보를 알려주세요.</p>
 
       <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>키 (cm)</label>
-          <input
-            type="number"
-            placeholder="예: 163"
-            value={form.height}
-            onChange={(e) => setForm({ ...form, height: e.target.value })}
-          />
-        </div>
-
-        <div className="form-group">
-          <label>몸무게 (kg)</label>
-          <input
-            type="number"
-            placeholder="예: 57"
-            value={form.weight}
-            onChange={(e) => setForm({ ...form, weight: e.target.value })}
-          />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>키 (cm)</label>
+            <input
+              type="number"
+              placeholder="예: 163"
+              value={form.height}
+              onChange={(e) => setForm({ ...form, height: e.target.value })}
+            />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>몸무게 (kg)</label>
+            <input
+              type="number"
+              placeholder="예: 57"
+              value={form.weight}
+              onChange={(e) => setForm({ ...form, weight: e.target.value })}
+            />
+          </div>
         </div>
 
         <div className="form-group">
@@ -70,7 +76,7 @@ export default function Onboarding() {
         </div>
 
         <div className="form-group">
-          <label>신경 쓰이는 부위 (복수 선택)</label>
+          <label>신경 쓰이는 부위 <span style={{ fontWeight: 400, color: '#9a9a9a' }}>(복수 선택)</span></label>
           <div className="checkbox-group">
             {CONCERN_OPTIONS.map((concern) => (
               <label key={concern}>

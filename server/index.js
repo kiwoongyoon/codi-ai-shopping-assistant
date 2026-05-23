@@ -4,6 +4,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import recommendRouter from './routes/recommend.js';
 import crawlRouter from './routes/crawl.js';
+import imageProxyRouter from './routes/imageProxy.js';
 
 dotenv.config();
 
@@ -22,6 +23,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/recommend', recommendRouter);
 app.use('/api/crawl', crawlRouter);
+app.use('/api/image-proxy', imageProxyRouter);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);

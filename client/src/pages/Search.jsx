@@ -11,7 +11,6 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // 프로필 없이 직접 접근 시 온보딩으로 리다이렉트
   useEffect(() => {
     const profile = JSON.parse(localStorage.getItem('profile') || 'null');
     if (!profile || !profile.height || !profile.weight) {
@@ -47,7 +46,6 @@ export default function Search() {
         return;
       }
 
-      // imageUrl 없는 상품 fallback 보정
       const normalizedProducts = products.map((p) => ({
         ...p,
         price: Number(p.price) || 0,
@@ -64,7 +62,6 @@ export default function Search() {
 
       const result = await recommendRes.json();
 
-      // GPT 응답 구조 검증
       if (!result || !Array.isArray(result.products) || result.products.length === 0) {
         throw new Error('GPT 응답 형식 오류');
       }
@@ -82,11 +79,15 @@ export default function Search() {
   if (loading) {
     return (
       <div className="page">
-        <div className="loading">
-          <p>상품을 분석하고 있어요...</p>
-          <p style={{ marginTop: 8, fontSize: 13, color: '#999' }}>
-            무신사에서 상품을 불러오고 AI가 분석합니다 (30~40초 소요)
-          </p>
+        <div className="logo">Codi</div>
+        <div className="loading-wrap">
+          <div className="spinner" />
+          <div className="loading-text">
+            <p>무신사에서 상품을 찾고 있어요...</p>
+            <p style={{ marginTop: 6, fontSize: 12, color: '#bbb' }}>
+              AI가 리뷰를 분석합니다 (30~40초 소요)
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -94,14 +95,16 @@ export default function Search() {
 
   return (
     <div className="page">
+      <div className="logo">Codi</div>
+
       <h1>어떤 옷을 찾고 있나요?</h1>
       <p className="subtitle">원하는 스타일, 상황, 예산을 자유롭게 말해주세요.</p>
 
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <textarea
-            rows={4}
-            placeholder="어떤 옷을 찾고 계세요? 예: 출근할 때 입을 수 있는 봄 자켓, 5만원 이하"
+            rows={5}
+            placeholder="예: 출근할 때 입을 수 있는 봄 자켓, 5만원 이하"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -111,7 +114,9 @@ export default function Search() {
         </div>
 
         {error && (
-          <p style={{ color: '#c0392b', fontSize: 13, marginBottom: 12 }}>{error}</p>
+          <p style={{ color: '#c0392b', fontSize: 13, marginBottom: 12, lineHeight: 1.5 }}>
+            {error}
+          </p>
         )}
 
         <button type="submit" className="primary" disabled={!query.trim()}>
