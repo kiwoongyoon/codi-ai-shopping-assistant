@@ -1,0 +1,25 @@
+// Express 서버 진입점 — 라우트 등록 및 미들웨어 설정
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import recommendRouter from './routes/recommend.js';
+import crawlRouter from './routes/crawl.js';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(express.json());
+
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', message: 'AI Shopping Assistant API' });
+});
+
+app.use('/api/recommend', recommendRouter);
+app.use('/api/crawl', crawlRouter);
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
