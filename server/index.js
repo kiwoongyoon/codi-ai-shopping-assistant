@@ -11,10 +11,17 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 4000;
 
-const allowedOrigins = process.env.CLIENT_URL
-  ? [process.env.CLIENT_URL]
-  : ['http://localhost:5173'];
-app.use(cors({ origin: allowedOrigins }));
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://kiwoong-20250522.vercel.app',
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ['GET', 'POST'],
+  credentials: true,
+}));
 app.use(express.json());
 
 app.get('/', (req, res) => {
