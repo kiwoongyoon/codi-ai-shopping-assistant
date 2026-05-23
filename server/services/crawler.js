@@ -1,9 +1,4 @@
-// 상품 크롤링 서비스 — Puppeteer로 무신사 여성 의류 검색 결과 크롤링
-// 셀렉터 전략: a[href*="/products/"][data-item-id] — GTM data attribute 기반 (CSS 해시 클래스보다 안정적)
-import puppeteer from 'puppeteer-core';
-
-
-// 자연어 쿼리에서 Musinsa 검색용 핵심 키워드 추출
+// 상품 검색 서비스 — 네이버 쇼핑 API 기반 (Puppeteer 없음)
 function extractSearchKeyword(query) {
   const STOP_WORDS = new Set([
     '때', '입을', '수', '있는', '어울리는', '할', '에', '위한', '에서', '를', '을',
@@ -17,127 +12,54 @@ function extractSearchKeyword(query) {
     .trim();
   const words = cleaned.split(/\s+/).filter((w) => !STOP_WORDS.has(w));
   const keyword = words.join(' ').slice(0, 20).trim();
-  console.log(`[crawler] 키워드 추출: "${query}" → "${keyword}"`);
+  console.log(`[naver] 키워드 추출: "${query}" → "${keyword}"`);
   return keyword || query.slice(0, 15);
 }
 
-async function launchBrowser() {
-  const isProduction = process.env.NODE_ENV === 'production';
-
-  if (isProduction) {
-    const chromium = (await import('@sparticuz/chromium')).default;
-    return puppeteer.launch({
-      args: chromium.args,
-      executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
-    });
-  }
-
-  // 로컬 개발: 시스템 Chrome 사용
-  const executablePath =
-    process.env.CHROME_PATH ||
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-
-  return puppeteer.launch({
-    headless: true,
-    executablePath,
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-blink-features=AutomationControlled',
-    ],
-  });
-}
-
-async function scrapeMusinsaProducts(page, query) {
-  const encodedQuery = encodeURIComponent(`여성 ${query}`);
-  const url = `https://www.musinsa.com/search/goods?keyword=${encodedQuery}`;
-
-  console.log('[crawler] GET', url);
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await new Promise((r) => setTimeout(r, 5000));
-
-  await page.waitForSelector('a[href*="/products/"][data-item-id]', { timeout: 10000 });
-
-  const products = await page.evaluate(() => {
-    const MUSINSA_BASE = 'https://www.musinsa.com';
-
-    let links = Array.from(
-      document.querySelectorAll('a[href*="/products/"][data-item-id][data-item-list-id="goods_list"]')
-    );
-    if (links.length === 0) {
-      links = Array.from(document.querySelectorAll('a[href*="/products/"][data-item-id]'));
-    }
-
-    const seen = new Set();
-    const unique = [];
-    for (const link of links) {
-      const id = link.dataset.itemId;
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      unique.push(link);
-      if (unique.length >= 5) break;
-    }
-
-    return unique.map((link) => {
-      const img = link.querySelector('img');
-      const href = link.getAttribute('href') || '';
-      const productUrl = href.startsWith('http') ? href : `${MUSINSA_BASE}${href}`;
-
-      const brandSlug = link.dataset.itemBrand || '';
-      const brandLinkEl = document.querySelector(`a[href*="/brand/${brandSlug}"]`);
-      const brandDisplay = brandLinkEl?.innerText?.trim() || brandSlug;
-
-      return {
-        id: link.dataset.itemId || '',
-        name: img?.alt || '',
-        price: parseInt(link.dataset.price || '0', 10),
-        brand: brandDisplay,
-        imageUrl: img?.src || img?.dataset?.src || '',
-        productUrl,
-        reviewSummary: '',
-        reviewCount: 0,
-      };
-    }).filter((p) => p.id && p.name && p.price > 0);
-  });
-
-  return products.map((p) => ({
-    ...p,
-    reviewSummary: p.reviewSummary || `${p.name} — 리뷰 정보 없음`,
-  }));
+function stripHtml(str) {
+  return str.replace(/<[^>]*>/g, '').trim();
 }
 
 export async function searchProducts(query) {
   const keyword = extractSearchKeyword(query);
-  console.log(`[crawler] searchProducts — query: "${query}"`);
-  let browser;
+  const searchQuery = `여성 ${keyword}`;
+  console.log(`[naver] 검색: "${searchQuery}"`);
 
-  try {
-    browser = await launchBrowser();
-
-    const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => {
-      Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-    });
-    await page.setUserAgent(
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-    );
-    await page.setViewport({ width: 1280, height: 800 });
-
-    await page.setRequestInterception(true);
-    page.on('request', (req) => {
-      if (['font', 'media'].includes(req.resourceType())) req.abort();
-      else req.continue();
-    });
-
-    const products = await scrapeMusinsaProducts(page, keyword);
-
-    console.log(`[crawler] 수집 완료 — ${products.length}개`);
-    return products.slice(0, 5);
-  } catch (err) {
-    console.error('[crawler] 크롤링 실패:', err.message);
-    return [];
-  } finally {
-    if (browser) await browser.close().catch(() => {});
+  const { NAVER_CLIENT_ID, NAVER_CLIENT_SECRET } = process.env;
+  if (!NAVER_CLIENT_ID || !NAVER_CLIENT_SECRET) {
+    throw new Error('NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 환경변수 없음');
   }
+
+  const url = `https://openapi.naver.com/v1/search/shop.json?query=${encodeURIComponent(searchQuery)}&display=5&sort=sim`;
+
+  const res = await fetch(url, {
+    headers: {
+      'X-Naver-Client-Id': NAVER_CLIENT_ID,
+      'X-Naver-Client-Secret': NAVER_CLIENT_SECRET,
+    },
+  });
+
+  if (!res.ok) {
+    console.error(`[naver] API 오류 ${res.status}`);
+    return [];
+  }
+
+  const data = await res.json();
+  const items = data.items || [];
+
+  const products = items
+    .map((item) => ({
+      id: item.productId,
+      name: stripHtml(item.title),
+      price: Number(item.lprice) || 0,
+      brand: item.brand || item.mallName || '',
+      imageUrl: item.image || '',
+      productUrl: item.link || '',
+      reviewSummary: [item.category2, item.category3].filter(Boolean).join(' > ') || stripHtml(item.title),
+      reviewCount: 0,
+    }))
+    .filter((p) => p.id && p.name && p.price > 0);
+
+  console.log(`[naver] 수집 완료 — ${products.length}개`);
+  return products.slice(0, 5);
 }
