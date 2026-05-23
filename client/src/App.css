@@ -160,7 +160,9 @@ button.primary:disabled {
   cursor: not-allowed;
 }
 
-button.link-btn {
+button.link-btn,
+a.link-btn {
+  display: block;
   width: 100%;
   padding: 10px;
   background: transparent;
@@ -171,14 +173,16 @@ button.link-btn {
   color: var(--navy);
   cursor: pointer;
   transition: all 0.15s;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
-button.link-btn:hover:not(:disabled) {
+button.link-btn:hover,
+a.link-btn:hover {
   background: var(--navy);
   color: #fff;
 }
-
-button.link-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* ── 로딩 ────────────────────────────────────────── */
 .loading-wrap {

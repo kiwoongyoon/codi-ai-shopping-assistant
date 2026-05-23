@@ -59,15 +59,16 @@ function ProductCard({ product }) {
 
         <div className="divider" />
 
-        <button
-          className="link-btn"
-          onClick={() => {
-            if (product.productUrl) window.open(product.productUrl, '_blank');
-          }}
-          disabled={!product.productUrl}
-        >
-          무신사에서 보기
-        </button>
+        {product.productUrl && (
+          <a
+            className="link-btn"
+            href={product.productUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            쇼핑몰에서 보기
+          </a>
+        )}
       </div>
     </div>
   );
