@@ -1,6 +1,6 @@
 // 상품 크롤링 서비스 — Puppeteer로 무신사 여성 의류 검색 결과 크롤링
 // 셀렉터 전략: a[href*="/products/"][data-item-id] — GTM data attribute 기반 (CSS 해시 클래스보다 안정적)
-import puppeteer from 'puppeteer';
+import puppeteer from 'puppeteer-core';
 
 const MOCK_PRODUCTS = [
   {
@@ -43,8 +43,8 @@ function extractSearchKeyword(query) {
     '보다', '나', '도', '적합한', '맞는', '좋은', '싶은',
   ]);
   const cleaned = query
-    .replace(/[\d,]+만?\s*원\s*(이하|이상|이내|미만|정도)?/g, '') // 가격 제거
-    .split(/[,，、]/)[0]  // 쉼표 앞만
+    .replace(/[\d,]+만?\s*원\s*(이하|이상|이내|미만|정도)?/g, '')
+    .split(/[,，、]/)[0]
     .replace(/\s+/g, ' ')
     .trim();
   const words = cleaned.split(/\s+/).filter((w) => !STOP_WORDS.has(w));
@@ -53,33 +53,54 @@ function extractSearchKeyword(query) {
   return keyword || query.slice(0, 15);
 }
 
+async function launchBrowser() {
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (isProduction) {
+    const chromium = (await import('@sparticuz/chromium')).default;
+    return puppeteer.launch({
+      args: chromium.args,
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless,
+    });
+  }
+
+  // 로컬 개발: 시스템 Chrome 사용
+  const executablePath =
+    process.env.CHROME_PATH ||
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+  return puppeteer.launch({
+    headless: true,
+    executablePath,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-blink-features=AutomationControlled',
+    ],
+  });
+}
+
 async function scrapeMusinsaProducts(page, query) {
   const encodedQuery = encodeURIComponent(query);
   const url = `https://www.musinsa.com/search/goods?keyword=${encodedQuery}&categoryCode=001`;
 
   console.log('[crawler] GET', url);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  // SPA 렌더링 완료 대기
   await new Promise((r) => setTimeout(r, 5000));
 
-  // 상품 링크 존재 여부 확인
   await page.waitForSelector('a[href*="/products/"][data-item-id]', { timeout: 10000 });
 
   const products = await page.evaluate(() => {
     const MUSINSA_BASE = 'https://www.musinsa.com';
 
-    // 검색 결과 상품만 수집: data-item-list-id="goods_list" 포함된 링크 우선, 없으면 전체 상품 링크
     let links = Array.from(
       document.querySelectorAll('a[href*="/products/"][data-item-id][data-item-list-id="goods_list"]')
     );
     if (links.length === 0) {
-      links = Array.from(
-        document.querySelectorAll('a[href*="/products/"][data-item-id]')
-      );
+      links = Array.from(document.querySelectorAll('a[href*="/products/"][data-item-id]'));
     }
 
-    // 여성 카테고리 필터: data-item-category 확인 (없으면 통과)
-    // 상위 5개만 수집
     const seen = new Set();
     const unique = [];
     for (const link of links) {
@@ -95,19 +116,18 @@ async function scrapeMusinsaProducts(page, query) {
       const href = link.getAttribute('href') || '';
       const productUrl = href.startsWith('http') ? href : `${MUSINSA_BASE}${href}`;
 
-      // 브랜드명: /brand/{slug} 링크 텍스트에서 추출, 없으면 data-item-brand 슬러그 사용
       const brandSlug = link.dataset.itemBrand || '';
       const brandLinkEl = document.querySelector(`a[href*="/brand/${brandSlug}"]`);
       const brandDisplay = brandLinkEl?.innerText?.trim() || brandSlug;
 
       return {
         id: link.dataset.itemId || '',
-        name: img?.alt || link.querySelector('img')?.getAttribute('alt') || '',
+        name: img?.alt || '',
         price: parseInt(link.dataset.price || '0', 10),
         brand: brandDisplay,
         imageUrl: img?.src || img?.dataset?.src || '',
         productUrl,
-        reviewSummary: '', // 검색 결과 페이지에는 리뷰 본문 없음
+        reviewSummary: '',
         reviewCount: 0,
       };
     }).filter((p) => p.id && p.name && p.price > 0);
@@ -125,14 +145,7 @@ export async function searchProducts(query) {
   let browser;
 
   try {
-    browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-blink-features=AutomationControlled',
-      ],
-    });
+    browser = await launchBrowser();
 
     const page = await browser.newPage();
     await page.evaluateOnNewDocument(() => {
@@ -143,7 +156,6 @@ export async function searchProducts(query) {
     );
     await page.setViewport({ width: 1280, height: 800 });
 
-    // 불필요한 리소스 차단으로 속도 개선
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       if (['font', 'media'].includes(req.resourceType())) req.abort();

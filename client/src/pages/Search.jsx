@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const FALLBACK_IMAGE = 'https://placehold.co/300x400?text=No+Image';
+const API_BASE = import.meta.env.VITE_API_URL || '';
 
 export default function Search() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function Search() {
     setError('');
 
     try {
-      const crawlRes = await fetch('/api/crawl', {
+      const crawlRes = await fetch(`${API_BASE}/api/crawl`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
@@ -53,7 +54,7 @@ export default function Search() {
         imageUrl: p.imageUrl || FALLBACK_IMAGE,
       }));
 
-      const recommendRes = await fetch('/api/recommend', {
+      const recommendRes = await fetch(`${API_BASE}/api/recommend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profile, query, products: normalizedProducts }),
