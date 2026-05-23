@@ -51,7 +51,7 @@ async function launchBrowser() {
 
 async function scrapeMusinsaProducts(page, query) {
   const encodedQuery = encodeURIComponent(`여성 ${query}`);
-  const url = `https://www.musinsa.com/search/goods?keyword=${encodedQuery}&gender=WOMEN`;
+  const url = `https://www.musinsa.com/search/goods?keyword=${encodedQuery}`;
 
   console.log('[crawler] GET', url);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
