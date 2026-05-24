@@ -1,5 +1,5 @@
 {
-  "name": "revit-server",
+  "name": "levit-server",
   "version": "1.0.0",
   "description": "AI Shopping Assistant - Backend",
   "main": "index.js",
