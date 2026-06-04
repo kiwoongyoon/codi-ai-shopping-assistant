@@ -16,6 +16,17 @@ function getFitClass(score) {
   return 'low';
 }
 
+function buildShareText(result, topProduct) {
+  return [
+    '[Codi 추천 리포트]',
+    `검색 요청: ${result.query}`,
+    `추천 요약: ${result.recommendation || '추천 요약 없음'}`,
+    `1순위 상품: ${topProduct?.name || '없음'}`,
+    `핵심 이유: ${topProduct?.matchPoint || topProduct?.summary || '설명 없음'}`,
+    `적합도: ${topProduct?.fitScore || 0}%`,
+  ].join('\n');
+}
+
 function ProfileSnapshot({ profile, query, generatedAt, shoppingFocus }) {
   const concernText = profile?.concerns?.length ? profile.concerns.join(', ') : '특이사항 없음';
   const generatedLabel = generatedAt
@@ -129,6 +140,68 @@ function ProductCard({ product }) {
         )}
       </div>
     </div>
+  );
+}
+
+function TopPickPanel({ result, topProduct }) {
+  const [copyStatus, setCopyStatus] = useState('idle');
+  const fitScore = Math.min(100, Math.max(0, Number(topProduct?.fitScore) || 0));
+
+  async function handleCopySummary() {
+    try {
+      await navigator.clipboard.writeText(buildShareText(result, topProduct));
+      setCopyStatus('done');
+      window.setTimeout(() => setCopyStatus('idle'), 1800);
+    } catch (err) {
+      console.error('[clipboard]', err);
+      setCopyStatus('error');
+      window.setTimeout(() => setCopyStatus('idle'), 1800);
+    }
+  }
+
+  return (
+    <section className="top-pick-panel">
+      <div className="top-pick-copy">
+        <span className="top-pick-label">Top Pick</span>
+        <h2>{topProduct?.name || '가장 잘 맞는 추천 상품'}</h2>
+        <p>{topProduct?.summary || '이번 검색에서 가장 안정적으로 맞는 후보입니다.'}</p>
+        <div className="top-pick-stats">
+          <div>
+            <strong>{fitScore}%</strong>
+            <span>적합도</span>
+          </div>
+          <div>
+            <strong>{topProduct?.brand || '브랜드 정보 없음'}</strong>
+            <span>브랜드</span>
+          </div>
+          <div>
+            <strong>{(Number(topProduct?.price) || 0).toLocaleString()}원</strong>
+            <span>가격</span>
+          </div>
+        </div>
+        <div className="top-pick-actions">
+          <button type="button" className="secondary-btn" onClick={handleCopySummary}>
+            추천 요약 복사
+          </button>
+          {topProduct?.productUrl && (
+            <a
+              className="secondary-btn ghost"
+              href={topProduct.productUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              1순위 상품 보기
+            </a>
+          )}
+        </div>
+        {copyStatus === 'done' && (
+          <p className="mini-status success">추천 요약을 복사했습니다.</p>
+        )}
+        {copyStatus === 'error' && (
+          <p className="mini-status error">복사에 실패했습니다.</p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -252,6 +325,7 @@ export default function Result() {
   if (!result) return null;
 
   const { recommendation, products, profile, query, generatedAt, shoppingFocus } = result;
+  const topProduct = products.find((product) => product.isRecommended) || products[0];
 
   return (
     <div className="page">
@@ -267,6 +341,8 @@ export default function Result() {
       {recommendation && (
         <div className="recommendation-summary">{recommendation}</div>
       )}
+
+      <TopPickPanel result={result} topProduct={topProduct} />
 
       <div className="product-list">
         {products.map((product) => (

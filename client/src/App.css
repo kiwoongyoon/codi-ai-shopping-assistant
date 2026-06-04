@@ -66,6 +66,52 @@ p.subtitle {
   line-height: 1.5;
 }
 
+.search-helper-panel {
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffdf9 0%, #f4efe7 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.helper-block + .helper-block {
+  margin-top: 14px;
+}
+
+.helper-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--navy);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggestion-chip {
+  border: 1px solid #ddd4c8;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-align: left;
+}
+
+.suggestion-chip.recent {
+  background: #eef2f8;
+  border-color: #cfdae9;
+  color: var(--navy);
+}
+
 /* ── 폼 ──────────────────────────────────────────── */
 .form-group {
   display: flex;
@@ -275,6 +321,109 @@ a.link-btn:hover {
   box-shadow: var(--shadow);
   padding: 18px;
   margin-bottom: 18px;
+}
+
+.top-pick-panel {
+  margin-bottom: 18px;
+  padding: 20px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(26, 46, 74, 0.12), transparent 30%),
+    linear-gradient(135deg, #1f3554 0%, #2c4f7d 100%);
+  color: #fff;
+  box-shadow: 0 18px 34px rgba(31, 53, 84, 0.2);
+}
+
+.top-pick-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.top-pick-copy h2 {
+  margin: 12px 0 8px;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.top-pick-copy p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.top-pick-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.top-pick-stats div {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.top-pick-stats strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.top-pick-stats span {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.top-pick-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.secondary-btn,
+a.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-btn.ghost {
+  background: transparent;
+}
+
+.mini-status {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.mini-status.success {
+  color: #d3f5e6;
+}
+
+.mini-status.error {
+  color: #ffd5d0;
 }
 
 .panel-header {
@@ -558,6 +707,11 @@ a.link-btn:hover {
   .product-card img { height: 190px; }
   .checkbox-group label { padding: 5px 11px; font-size: 12px; }
   button.primary { font-size: 14px; }
+  .top-pick-stats,
+  .top-pick-actions {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
   .snapshot-grid,
   .focus-grid,
   .feedback-actions {

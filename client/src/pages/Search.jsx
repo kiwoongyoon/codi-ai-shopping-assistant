@@ -4,10 +4,16 @@ import { useNavigate } from 'react-router-dom';
 
 const FALLBACK_IMAGE = 'https://placehold.co/300x400?text=No+Image';
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const RECENT_SEARCHES_KEY = 'recentSearches';
 const LOADING_STEPS = [
   '사용자 요청을 읽고 검색 의도를 정리하고 있어요.',
   '쇼핑 API에서 조건에 맞는 후보 상품을 모으고 있어요.',
   'AI가 프로필과 상품 정보를 비교해 추천 이유를 만들고 있어요.',
+];
+const EXAMPLE_QUERIES = [
+  '출근할 때 입기 좋은 봄 자켓, 10만원 이하, 차분한 느낌',
+  '주말 카페 갈 때 입을 원피스, 너무 붙지 않는 핏',
+  '장마철에도 부담 없이 입을 수 있는 얇은 가디건',
 ];
 
 export default function Search() {
@@ -16,11 +22,17 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [loadingStep, setLoadingStep] = useState(0);
+  const [recentSearches, setRecentSearches] = useState([]);
 
   useEffect(() => {
     const profile = JSON.parse(localStorage.getItem('profile') || 'null');
     if (!profile || !profile.height || !profile.weight) {
       navigate('/', { replace: true });
+    }
+
+    const storedRecentSearches = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || '[]');
+    if (Array.isArray(storedRecentSearches)) {
+      setRecentSearches(storedRecentSearches.slice(0, 4));
     }
   }, [navigate]);
 
@@ -46,6 +58,7 @@ export default function Search() {
       return;
     }
 
+    const trimmedQuery = query.trim();
     const profile = JSON.parse(localStorage.getItem('profile') || '{}');
     setLoading(true);
     setLoadingStep(0);
@@ -55,7 +68,7 @@ export default function Search() {
       const crawlRes = await fetch(`${API_BASE}/api/crawl`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query: trimmedQuery }),
       });
 
       if (!crawlRes.ok) throw new Error(`크롤링 서버 오류 (${crawlRes.status})`);
@@ -77,7 +90,7 @@ export default function Search() {
       const recommendRes = await fetch(`${API_BASE}/api/recommend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile, query, products: normalizedProducts }),
+        body: JSON.stringify({ profile, query: trimmedQuery, products: normalizedProducts }),
       });
 
       if (!recommendRes.ok) throw new Error(`GPT 서버 오류 (${recommendRes.status})`);
@@ -88,9 +101,16 @@ export default function Search() {
         throw new Error('GPT 응답 형식 오류');
       }
 
+      const nextRecentSearches = [
+        trimmedQuery,
+        ...recentSearches.filter((item) => item !== trimmedQuery),
+      ].slice(0, 4);
+      localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(nextRecentSearches));
+      setRecentSearches(nextRecentSearches);
+
       localStorage.setItem('result', JSON.stringify({
         ...result,
-        query,
+        query: trimmedQuery,
         profile,
         generatedAt: new Date().toISOString(),
       }));
@@ -137,6 +157,42 @@ export default function Search() {
 
       <h1>어떤 옷을 찾고 있나요?</h1>
       <p className="subtitle">원하는 스타일, 상황, 예산을 자유롭게 말해주세요.</p>
+
+      <section className="search-helper-panel">
+        <div className="helper-block">
+          <div className="helper-title">예시 검색어</div>
+          <div className="chip-list">
+            {EXAMPLE_QUERIES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                className="suggestion-chip"
+                onClick={() => setQuery(example)}
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {recentSearches.length > 0 && (
+          <div className="helper-block">
+            <div className="helper-title">최근 검색</div>
+            <div className="chip-list">
+              {recentSearches.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="suggestion-chip recent"
+                  onClick={() => setQuery(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       <form onSubmit={handleSubmit}>
         <div className="form-group">
