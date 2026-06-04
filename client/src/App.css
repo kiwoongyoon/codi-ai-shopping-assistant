@@ -212,6 +212,49 @@ a.link-btn:hover {
   line-height: 1.6;
 }
 
+.loading-steps {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.loading-step {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #f5f3ef;
+  color: var(--text-muted);
+}
+
+.loading-step span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #e7e1d8;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.loading-step p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.loading-step.active {
+  background: #eef2f8;
+  border-color: #cbd7ea;
+  color: var(--text);
+}
+
 /* ── AI 요약 박스 ─────────────────────────────────── */
 .recommendation-summary {
   background: #eef2f8;
@@ -222,6 +265,76 @@ a.link-btn:hover {
   font-size: 14px;
   line-height: 1.7;
   color: var(--navy);
+}
+
+.insight-panel,
+.feedback-panel {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.panel-header span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.snapshot-grid,
+.focus-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.snapshot-grid {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12px;
+}
+
+.snapshot-card,
+.focus-item {
+  background: #f7f4ef;
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid #eee7df;
+}
+
+.snapshot-card strong,
+.focus-item strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.snapshot-card p,
+.focus-item span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.focus-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.focus-item span {
+  display: block;
+  margin-bottom: 5px;
 }
 
 /* ── 상품 카드 리스트 ─────────────────────────────── */
@@ -348,6 +461,34 @@ a.link-btn:hover {
   margin-bottom: 8px;
 }
 
+.match-point {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6efe5;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #7a4b1f;
+}
+
+.strength-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.strength-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef2f8;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .product-caution {
   font-size: 12px;
   color: var(--orange);
@@ -362,6 +503,54 @@ a.link-btn:hover {
   margin: 10px 0 12px;
 }
 
+.feedback-copy {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.feedback-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.feedback-btn {
+  border: 1.5px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.feedback-btn.selected {
+  border-color: var(--navy);
+  background: #eef2f8;
+  color: var(--navy);
+}
+
+.feedback-note {
+  margin-bottom: 10px;
+}
+
+.feedback-status {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.feedback-status.success {
+  color: var(--green);
+}
+
+.feedback-status.error {
+  color: #b63d2d;
+}
+
 /* ── 모바일 ────────────────────────────────────────── */
 @media (max-width: 430px) {
   .page { padding: 20px 16px 48px; }
@@ -369,4 +558,16 @@ a.link-btn:hover {
   .product-card img { height: 190px; }
   .checkbox-group label { padding: 5px 11px; font-size: 12px; }
   button.primary { font-size: 14px; }
+  .snapshot-grid,
+  .focus-grid,
+  .feedback-actions {
+    grid-template-columns: 1fr;
+  }
+  .panel-header {
+    display: block;
+  }
+  .panel-header span {
+    display: inline-block;
+    margin-top: 4px;
+  }
 }

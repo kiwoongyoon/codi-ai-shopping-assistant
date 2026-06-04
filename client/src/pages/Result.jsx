@@ -16,6 +16,51 @@ function getFitClass(score) {
   return 'low';
 }
 
+function ProfileSnapshot({ profile, query, generatedAt, shoppingFocus }) {
+  const concernText = profile?.concerns?.length ? profile.concerns.join(', ') : '특이사항 없음';
+  const generatedLabel = generatedAt
+    ? new Date(generatedAt).toLocaleString('ko-KR', { hour12: false })
+    : '';
+
+  return (
+    <section className="insight-panel">
+      <div className="panel-header">
+        <h2>이번 추천이 본 기준</h2>
+        {generatedLabel && <span>{generatedLabel} 생성</span>}
+      </div>
+      <div className="snapshot-grid">
+        <div className="snapshot-card">
+          <strong>사용자 프로필</strong>
+          <p>{profile?.height}cm · {profile?.weight}kg · {profile?.size}</p>
+          <p>{concernText}</p>
+        </div>
+        <div className="snapshot-card">
+          <strong>검색 요청</strong>
+          <p>{query}</p>
+        </div>
+      </div>
+      <div className="focus-grid">
+        <div className="focus-item">
+          <span>상황</span>
+          <strong>{shoppingFocus?.occasion || '일상 활용도 중심'}</strong>
+        </div>
+        <div className="focus-item">
+          <span>스타일</span>
+          <strong>{shoppingFocus?.style || '편안하고 실용적인 무드'}</strong>
+        </div>
+        <div className="focus-item">
+          <span>예산 해석</span>
+          <strong>{shoppingFocus?.budgetNote || '명시된 예산 없음'}</strong>
+        </div>
+        <div className="focus-item">
+          <span>우선 기준</span>
+          <strong>{shoppingFocus?.priority || '전체 균형을 우선 반영'}</strong>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ProductCard({ product }) {
   const price = Number(product.price) || 0;
   const fitScore = Math.min(100, Math.max(0, Number(product.fitScore) || 0));
@@ -53,6 +98,19 @@ function ProductCard({ product }) {
         {product.summary && (
           <div className="product-summary">{product.summary}</div>
         )}
+
+        {product.matchPoint && (
+          <div className="match-point">핵심 추천 이유: {product.matchPoint}</div>
+        )}
+
+        {Array.isArray(product.strengths) && product.strengths.length > 0 && (
+          <div className="strength-list">
+            {product.strengths.map((strength) => (
+              <span key={strength} className="strength-chip">{strength}</span>
+            ))}
+          </div>
+        )}
+
         {product.caution && (
           <div className="product-caution">⚠ {product.caution}</div>
         )}
@@ -71,6 +129,87 @@ function ProductCard({ product }) {
         )}
       </div>
     </div>
+  );
+}
+
+function FeedbackPanel({ result }) {
+  const [rating, setRating] = useState('');
+  const [reason, setReason] = useState('');
+  const [status, setStatus] = useState('idle');
+
+  async function submitFeedback(selectedRating) {
+    const selectedProduct = result.products.find((product) => product.isRecommended);
+    setRating(selectedRating);
+    setStatus('submitting');
+
+    try {
+      const response = await fetch(`${API_BASE}/api/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: result.query,
+          recommendation: result.recommendation,
+          selectedProductId: selectedProduct?.id || '',
+          rating: selectedRating,
+          reason,
+          profile: result.profile,
+          createdAt: new Date().toISOString(),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('feedback failed');
+      }
+
+      setStatus('done');
+    } catch (err) {
+      console.error('[feedback]', err);
+      setStatus('error');
+    }
+  }
+
+  return (
+    <section className="feedback-panel">
+      <div className="panel-header">
+        <h2>추천 만족도 기록</h2>
+        <span>발표용 사용자 피드백 수집 포인트</span>
+      </div>
+      <p className="feedback-copy">
+        이 결과가 마음에 드는지 간단히 남기면, 이후 추천 정확도 개선 실험에 활용할 수 있습니다.
+      </p>
+      <div className="feedback-actions">
+        <button
+          type="button"
+          className={`feedback-btn ${rating === 'like' ? 'selected' : ''}`}
+          disabled={status === 'submitting' || status === 'done'}
+          onClick={() => submitFeedback('like')}
+        >
+          👍 만족해요
+        </button>
+        <button
+          type="button"
+          className={`feedback-btn ${rating === 'dislike' ? 'selected' : ''}`}
+          disabled={status === 'submitting' || status === 'done'}
+          onClick={() => submitFeedback('dislike')}
+        >
+          👎 아쉬워요
+        </button>
+      </div>
+      <textarea
+        rows={3}
+        className="feedback-note"
+        placeholder="왜 그렇게 느꼈는지 짧게 적어두면 발표 때 개선 방향 설명에 도움이 됩니다."
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        disabled={status === 'done'}
+      />
+      {status === 'done' && (
+        <p className="feedback-status success">피드백이 저장되었습니다.</p>
+      )}
+      {status === 'error' && (
+        <p className="feedback-status error">피드백 저장에 실패했습니다. 서버 상태를 확인해주세요.</p>
+      )}
+    </section>
   );
 }
 
@@ -112,11 +251,18 @@ export default function Result() {
 
   if (!result) return null;
 
-  const { recommendation, products } = result;
+  const { recommendation, products, profile, query, generatedAt, shoppingFocus } = result;
 
   return (
     <div className="page">
       <div className="logo">Codi</div>
+
+      <ProfileSnapshot
+        profile={profile}
+        query={query}
+        generatedAt={generatedAt}
+        shoppingFocus={shoppingFocus}
+      />
 
       {recommendation && (
         <div className="recommendation-summary">{recommendation}</div>
@@ -127,6 +273,8 @@ export default function Result() {
           <ProductCard key={product.id} product={product} />
         ))}
       </div>
+
+      <FeedbackPanel result={result} />
 
       <button
         className="primary"

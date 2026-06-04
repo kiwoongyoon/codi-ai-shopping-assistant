@@ -7,7 +7,7 @@ const router = express.Router();
 router.post('/', async (req, res) => {
   const { profile, query, products } = req.body;
 
-  if (!profile || !query || !products) {
+  if (!profile || !query || !Array.isArray(products) || products.length === 0) {
     return res.status(400).json({ error: 'profile, query, products are required' });
   }
 

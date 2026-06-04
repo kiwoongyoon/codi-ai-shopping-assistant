@@ -4,12 +4,18 @@ import { useNavigate } from 'react-router-dom';
 
 const FALLBACK_IMAGE = 'https://placehold.co/300x400?text=No+Image';
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const LOADING_STEPS = [
+  '사용자 요청을 읽고 검색 의도를 정리하고 있어요.',
+  '쇼핑 API에서 조건에 맞는 후보 상품을 모으고 있어요.',
+  'AI가 프로필과 상품 정보를 비교해 추천 이유를 만들고 있어요.',
+];
 
 export default function Search() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [loadingStep, setLoadingStep] = useState(0);
 
   useEffect(() => {
     const profile = JSON.parse(localStorage.getItem('profile') || 'null');
@@ -17,6 +23,21 @@ export default function Search() {
       navigate('/', { replace: true });
     }
   }, [navigate]);
+
+  useEffect(() => {
+    if (!loading) return undefined;
+
+    setLoadingStep(0);
+    const timers = [900, 2100].map((delay, index) =>
+      window.setTimeout(() => {
+        setLoadingStep(index + 1);
+      }, delay)
+    );
+
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [loading]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -27,6 +48,7 @@ export default function Search() {
 
     const profile = JSON.parse(localStorage.getItem('profile') || '{}');
     setLoading(true);
+    setLoadingStep(0);
     setError('');
 
     try {
@@ -66,7 +88,12 @@ export default function Search() {
         throw new Error('GPT 응답 형식 오류');
       }
 
-      localStorage.setItem('result', JSON.stringify(result));
+      localStorage.setItem('result', JSON.stringify({
+        ...result,
+        query,
+        profile,
+        generatedAt: new Date().toISOString(),
+      }));
       navigate('/result');
     } catch (err) {
       console.error('[Search]', err);
@@ -83,10 +110,21 @@ export default function Search() {
         <div className="loading-wrap">
           <div className="spinner" />
           <div className="loading-text">
-            <p>무신사에서 상품을 찾고 있어요...</p>
-            <p style={{ marginTop: 6, fontSize: 12, color: '#bbb' }}>
-              AI가 리뷰를 분석합니다 (30~40초 소요)
+            <p>추천 후보를 분석하는 중입니다.</p>
+            <p style={{ marginTop: 6, fontSize: 12, color: '#777' }}>
+              API 검색과 AI 분석이 순차적으로 진행됩니다.
             </p>
+          </div>
+          <div className="loading-steps">
+            {LOADING_STEPS.map((step, index) => (
+              <div
+                key={step}
+                className={`loading-step ${index <= loadingStep ? 'active' : ''}`}
+              >
+                <span>{index + 1}</span>
+                <p>{step}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -104,7 +142,7 @@ export default function Search() {
         <div className="form-group">
           <textarea
             rows={5}
-            placeholder="예: 주말에 편하게 입을 수 있는 캐주얼 원피스"
+            placeholder="예: 출근할 때 입기 좋은 봄 자켓, 10만원 이하, 차분한 느낌"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

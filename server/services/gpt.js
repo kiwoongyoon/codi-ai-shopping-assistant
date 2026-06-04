@@ -17,21 +17,39 @@ fitScore는 사용자의 예산, 신경 쓰이는 부위, 스타일 요청을 �
 반드시 아래 JSON 형식으로만 응답하세요. products 배열의 길이는 입력된 상품 수와 반드시 동일해야 합니다:
 {
   "recommendation": "전체 추천 요약 한 문장",
+  "shoppingFocus": {
+    "occasion": "사용 상황 요약",
+    "style": "원하는 무드/스타일 요약",
+    "budgetNote": "예산 관련 한 줄 요약",
+    "priority": "가장 중요하게 본 기준 한 문장"
+  },
   "products": [
     {
       "id": "상품 id 그대로 (숫자여도 문자열로)",
       "fitScore": 1~100 사이 숫자 (상품마다 다르게),
       "summary": "이 옷이 사용자에게 어떤지 2~3문장",
+      "matchPoint": "이 상품을 추천하는 핵심 이유 한 문장",
+      "strengths": ["장점 1", "장점 2"],
       "caution": "주의할 점 한 문장 (없으면 빈 문자열)",
       "isRecommended": true 또는 false (가장 추천하는 1개만 true)
     }
   ]
 }`;
 
+function extractBudgetText(query) {
+  const match = query.match(/([\d,]+)\s*만?\s*원\s*(이하|이상|이내|미만|정도)?/);
+  if (!match) return '명시된 예산 없음';
+  const amount = Number(match[1].replace(/,/g, ''));
+  if (!Number.isFinite(amount)) return '명시된 예산 없음';
+  const qualifier = match[2] || '전후';
+  return `${amount.toLocaleString()}원 ${qualifier}`;
+}
+
 function buildUserPrompt(profile, query, products) {
   const concerns = profile.concerns?.length
     ? profile.concerns.join(', ')
     : '없음';
+  const budgetText = extractBudgetText(query);
 
   const productList = products
     .map(
@@ -49,6 +67,9 @@ function buildUserPrompt(profile, query, products) {
 ## 찾는 옷
 ${query}
 
+## 참고 메모
+- 예산 해석: ${budgetText}
+
 ## 상품 목록
 ${productList}
 
@@ -56,12 +77,24 @@ ${productList}
 }
 
 function buildFallbackResult(profile, query, products) {
+  const concernText = profile.concerns?.length
+    ? `${profile.concerns.join(', ')}를 고려한 안정적인 핏`
+    : '전반적으로 무난한 활용도';
+
   return {
     recommendation: `"${query}" 검색 결과 중 라이프스타일에 맞는 상품을 골랐습니다.`,
+    shoppingFocus: {
+      occasion: '일상에서 부담 없이 입기 좋은 스타일',
+      style: '편안하고 활용도 높은 무드',
+      budgetNote: extractBudgetText(query),
+      priority: concernText,
+    },
     products: products.map((product, index) => ({
       ...product,
       fitScore: [88, 75, 82][index] ?? 70,
       summary: '편안한 핏으로 일상에 잘 어울리는 상품입니다.',
+      matchPoint: '가장 무난하게 손이 갈 수 있는 선택지입니다.',
+      strengths: ['활용도 높음', '부담 없는 스타일'],
       caution: '',
       isRecommended: index === 0,
     })),
@@ -93,6 +126,8 @@ export async function analyzeProducts(profile, query, products) {
         ...product,
         fitScore: gptProduct.fitScore ?? 70,
         summary: gptProduct.summary ?? '',
+        matchPoint: gptProduct.matchPoint ?? '',
+        strengths: Array.isArray(gptProduct.strengths) ? gptProduct.strengths.slice(0, 3) : [],
         caution: gptProduct.caution ?? '',
         isRecommended: gptProduct.isRecommended ?? false,
       };
@@ -108,7 +143,16 @@ export async function analyzeProducts(profile, query, products) {
       mergedProducts[topIndex].isRecommended = true;
     }
 
-    return { recommendation: parsed.recommendation ?? '', products: mergedProducts };
+    return {
+      recommendation: parsed.recommendation ?? '',
+      shoppingFocus: {
+        occasion: parsed.shoppingFocus?.occasion ?? '',
+        style: parsed.shoppingFocus?.style ?? '',
+        budgetNote: parsed.shoppingFocus?.budgetNote ?? extractBudgetText(query),
+        priority: parsed.shoppingFocus?.priority ?? '',
+      },
+      products: mergedProducts,
+    };
   } catch (err) {
     console.error('[gpt] API 호출 실패, mock 데이터 반환:', err.message);
     return buildFallbackResult(profile, query, products);
