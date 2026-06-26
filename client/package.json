@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify:e2e": "node e2e_verify.mjs",
+    "verify:ui": "node ui_verify.mjs"
   },
   "dependencies": {
     "react": "^18.2.0",
